@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#03050b">
+<title>برای تو | لیلیوم آبی</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#02040a; }
+  body { font-family: Tahoma, Arial, sans-serif; color:#dceaff; }
+  canvas { display:block; width:100vw; height:100vh; }
+  .caption {
+    position:fixed; left:0; right:0; bottom:7.5vh; text-align:center;
+    padding:0 18px; opacity:0; transform:translateY(10px);
+    color:#b8d5ff; letter-spacing:.08em; font-size:clamp(13px, 3vw, 17px);
+    text-shadow:0 0 12px #4b8fff, 0 0 28px #2358b5;
+    transition:opacity 2s ease, transform 2s ease; pointer-events:none;
+  }
+  .caption.show { opacity:.9; transform:translateY(0); }
+  .hint {
+    position:fixed; top:22px; left:0; right:0; text-align:center;
+    font-size:10px; letter-spacing:.28em; color:rgba(145,180,235,.38);
+    direction:ltr; pointer-events:none;
+  }
+  .grain {
+    position:fixed; inset:0; pointer-events:none; opacity:.12;
+    background:repeating-linear-gradient(0deg, transparent 0 3px, rgba(145,190,255,.09) 4px);
+    mix-blend-mode:screen;
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="hint">A LITTLE FLOWER, MADE OF LIGHT</div>
+<div class="caption" id="caption">بعضی چیزها، آرام‌آرام شکوفه می‌دهند…</div>
+<div class="grain"></div>
+<script>
+(() => {
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+  const caption = document.getElementById('caption');
+  let W, H, dpr, start;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const ease=t=>{t=clamp(t,0,1); return t*t*(3-2*t)};
+  function resize(){
+    dpr=Math.min(devicePixelRatio||1,2);
+    W=innerWidth; H=innerHeight;
+    canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  addEventListener('resize',resize); resize(); start=performance.now();
+
+  function line(points, progress, color, width, glow=0) {
+    if(progress<=0) return;
+    ctx.save(); ctx.beginPath();
+    const n=Math.max(2,Math.ceil((points.length-1)*progress)+1);
+    for(let i=0;i<n;i++){
+      const p=i/(n-1)*(points.length-1), j=Math.floor(p), f=p-j;
+      const a=points[j], b=points[Math.min(j+1,points.length-1)];
+      const x=a[0]+(b[0]-a[0])*f, y=a[1]+(b[1]-a[1])*f;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle=color; ctx.lineWidth=width; ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.shadowColor=color; ctx.shadowBlur=glow; ctx.stroke(); ctx.restore();
+  }
+  function petal(cx,cy,angle,len,width,open,phase){
+    if(open<=0) return;
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(angle);
+    const L=len*open, w=width*open;
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.bezierCurveTo(-w*.25,-L*.28,-w*.78,-L*.72,0,-L);
+    ctx.bezierCurveTo(w*.78,-L*.72,w*.25,-L*.28,0,0);
+    const grad=ctx.createLinearGradient(0,0,0,-Math.max(1,L));
+    grad.addColorStop(0,'#183b86'); grad.addColorStop(.35,'#347be0');
+    grad.addColorStop(.72,'#83baff'); grad.addColorStop(1,'#d7eaff');
+    ctx.fillStyle=grad; ctx.shadowColor='#4c91ff'; ctx.shadowBlur=24;
+    ctx.globalAlpha=.92; ctx.fill();
+    ctx.lineWidth=1.3; ctx.strokeStyle='rgba(190,220,255,.82)'; ctx.stroke();
+    // glowing central vein
+    ctx.beginPath(); ctx.moveTo(0,-5); ctx.quadraticCurveTo(w*.06,-L*.48,0,-L*.94);
+    ctx.strokeStyle='rgba(225,240,255,.75)'; ctx.lineWidth=1.1; ctx.shadowBlur=10; ctx.stroke();
+    // delicate side veins
+    for(let k=1;k<=3;k++){
+      const y=-L*(.22+k*.16), f=Math.abs(y/L);
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.quadraticCurveTo(w*.28*f,y-L*.035,w*.52*f,y-L*.10);
+      ctx.strokeStyle='rgba(190,220,255,.32)'; ctx.lineWidth=.65; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.quadraticCurveTo(-w*.28*f,y-L*.035,-w*.52*f,y-L*.10);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function draw(now){
+    const t=(now-start)/1000;
+    ctx.clearRect(0,0,W,H);
+    const bg=ctx.createRadialGradient(W*.5,H*.48,5,W*.5,H*.48,Math.max(W,H)*.72);
+    bg.addColorStop(0,'#081329'); bg.addColorStop(.5,'#030813'); bg.addColorStop(1,'#010207');
+    ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+    // tiny distant stars
+    for(let i=0;i<55;i++){
+      const x=((i*137.5)%W), y=((i*83.7)%H);
+      const tw=.25+.35*(.5+.5*Math.sin(t*1.3+i));
+      ctx.fillStyle=`rgba(155,195,255,${tw*.35})`; ctx.fillRect(x,y,1,1);
+    }
+
+    const scale=Math.min(W/390,H/720,1.18);
+    const cx=W*.5, baseY=H*.88;
+    const stemH=Math.min(H*.48,360)*scale;
+    const stemP=ease((t-0.25)/2.1);
+    const topY=baseY-stemH;
+    const sway=Math.sin(t*.8)*2.5*scale;
+
+    // main stem and two leaves grow upward
+    const stem=[[cx,baseY],[cx-4*scale,baseY-stemH*.28],[cx+2*scale+sway*.3,baseY-stemH*.58],[cx+sway,topY+8*scale]];
+    line(stem,stemP,'#318b72',4*scale,13);
+    line(stem,stemP,'#8ce7c1',1*scale,8);
+
+    const leafP=ease((t-1.0)/1.1);
+    function leaf(x,y,ang,len){
+      ctx.save(); ctx.translate(x,y); ctx.rotate(ang);
+      ctx.globalAlpha=leafP; ctx.beginPath(); ctx.moveTo(0,0);
+      ctx.quadraticCurveTo(len*.48,-len*.48,len,-len*.08);
+      ctx.quadraticCurveTo(len*.58,len*.25,0,0);
+      ctx.fillStyle='#0c594b'; ctx.shadowColor='#1ecb9b'; ctx.shadowBlur=15; ctx.fill();
+      ctx.strokeStyle='#64d7a8'; ctx.lineWidth=1; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.quadraticCurveTo(len*.48,-len*.1,len,-len*.08);
+      ctx.strokeStyle='rgba(153,255,215,.6)'; ctx.stroke(); ctx.restore();
+    }
+    leaf(cx-1,baseY-stemH*.34,-.72,75*scale);
+    leaf(cx+1,baseY-stemH*.55,2.35,65*scale);
+
+    // lily head: six pointed, gently curved petals
+    const headY=topY+10*scale;
+    const bloom=ease((t-2.05)/2.2);
+    const pulse=1+.012*Math.sin(t*1.7);
+    const petals=[
+      [-1.02,112,39],[-.02,125,38],[1.00,112,39],
+      [2.12,105,37],[3.14,119,38],[4.18,105,37]
+    ];
+    petals.forEach((p,i)=>{
+      const delay=i*.12;
+      const o=ease((t-2.05-delay)/1.8)*pulse;
+      petal(cx,headY,p[0],p[1]*scale,p[2]*scale,o,t);
+    });
+    // throat glow and stamens appear after petals open
+    const coreP=ease((t-3.5)/1.0);
+    ctx.save(); ctx.globalAlpha=coreP;
+    const rg=ctx.createRadialGradient(cx,headY,1,cx,headY,25*scale);
+    rg.addColorStop(0,'#f3fbff'); rg.addColorStop(.22,'#a9d6ff'); rg.addColorStop(1,'rgba(50,120,255,0)');
+    ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(cx,headY,25*scale,0,Math.PI*2); ctx.fill();
+    for(let i=0;i<5;i++){
+      const a=-Math.PI/2+(i-2)*.32;
+      const ex=cx+Math.cos(a)*34*scale, ey=headY+Math.sin(a)*35*scale;
+      ctx.beginPath(); ctx.moveTo(cx,headY); ctx.quadraticCurveTo(cx+Math.cos(a)*18*scale,headY+Math.sin(a)*20*scale,ex,ey);
+      ctx.strokeStyle='#9ccaff'; ctx.lineWidth=1.5*scale; ctx.shadowColor='#7ab7ff'; ctx.shadowBlur=9; ctx.stroke();
+      ctx.beginPath(); ctx.arc(ex,ey,3*scale,0,Math.PI*2); ctx.fillStyle='#d9edff'; ctx.fill();
+    }
+    ctx.restore();
+
+    // faint floating blue particles around the bloom
+    if(bloom>.2){
+      for(let i=0;i<22;i++){
+        const a=i*2.399+t*.16, r=(35+(i%6)*13)*scale;
+        const x=cx+Math.cos(a)*r, y=headY+Math.sin(a)*r*.65;
+        const alpha=.15+.35*(.5+.5*Math.sin(t*2+i));
+        ctx.fillStyle=`rgba(125,180,255,${alpha})`; ctx.shadowColor='#5c9dff'; ctx.shadowBlur=8;
+        ctx.beginPath(); ctx.arc(x,y,1.2*scale,0,Math.PI*2); ctx.fill();
+      }
+    }
+    if(t>5.5) caption.classList.add('show');
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
