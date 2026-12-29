@@ -1,179 +1,339 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#03050b">
-<title>برای تو | لیلیوم آبی</title>
+<title>Midnight Lilies 💙</title>
 <style>
-  * { box-sizing: border-box; }
-  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#02040a; }
-  body { font-family: Tahoma, Arial, sans-serif; color:#dceaff; }
-  canvas { display:block; width:100vw; height:100vh; }
-  .caption {
-    position:fixed; left:0; right:0; bottom:7.5vh; text-align:center;
-    padding:0 18px; opacity:0; transform:translateY(10px);
-    color:#b8d5ff; letter-spacing:.08em; font-size:clamp(13px, 3vw, 17px);
-    text-shadow:0 0 12px #4b8fff, 0 0 28px #2358b5;
-    transition:opacity 2s ease, transform 2s ease; pointer-events:none;
-  }
-  .caption.show { opacity:.9; transform:translateY(0); }
-  .hint {
-    position:fixed; top:22px; left:0; right:0; text-align:center;
-    font-size:10px; letter-spacing:.28em; color:rgba(145,180,235,.38);
-    direction:ltr; pointer-events:none;
-  }
-  .grain {
-    position:fixed; inset:0; pointer-events:none; opacity:.12;
-    background:repeating-linear-gradient(0deg, transparent 0 3px, rgba(145,190,255,.09) 4px);
-    mix-blend-mode:screen;
-  }
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02030a}
+canvas{width:100%;height:100%;display:block}
+.note{
+position:fixed;bottom:7%;left:0;right:0;
+text-align:center;color:#a9caff;
+font:15px Tahoma;
+text-shadow:0 0 15px #416fff;
+opacity:0;transition:opacity 2s
+}
+.note.show{opacity:.9}
+.scan{
+position:fixed;inset:0;pointer-events:none;opacity:.12;
+background:repeating-linear-gradient(
+0deg,transparent 0 3px,rgba(130,170,255,.12) 4px
+)
+}
 </style>
 </head>
 <body>
-<canvas id="scene"></canvas>
-<div class="hint">A LITTLE FLOWER, MADE OF LIGHT</div>
-<div class="caption" id="caption">بعضی چیزها، آرام‌آرام شکوفه می‌دهند…</div>
-<div class="grain"></div>
+<canvas id="flower"></canvas>
+<div class="note" id="note">برای تو، از دل شب شکفته… 💙</div>
+<div class="scan"></div>
+
 <script>
-(() => {
-  const canvas = document.getElementById('scene');
-  const ctx = canvas.getContext('2d');
-  const caption = document.getElementById('caption');
-  let W, H, dpr, start;
-  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const ease=t=>{t=clamp(t,0,1); return t*t*(3-2*t)};
-  function resize(){
-    dpr=Math.min(devicePixelRatio||1,2);
-    W=innerWidth; H=innerHeight;
-    canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-  }
-  addEventListener('resize',resize); resize(); start=performance.now();
+const canvas=document.getElementById("flower");
+const ctx=canvas.getContext("2d");
+const note=document.getElementById("note");
 
-  function line(points, progress, color, width, glow=0) {
-    if(progress<=0) return;
-    ctx.save(); ctx.beginPath();
-    const n=Math.max(2,Math.ceil((points.length-1)*progress)+1);
-    for(let i=0;i<n;i++){
-      const p=i/(n-1)*(points.length-1), j=Math.floor(p), f=p-j;
-      const a=points[j], b=points[Math.min(j+1,points.length-1)];
-      const x=a[0]+(b[0]-a[0])*f, y=a[1]+(b[1]-a[1])*f;
-      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-    }
-    ctx.strokeStyle=color; ctx.lineWidth=width; ctx.lineCap='round'; ctx.lineJoin='round';
-    ctx.shadowColor=color; ctx.shadowBlur=glow; ctx.stroke(); ctx.restore();
-  }
-  function petal(cx,cy,angle,len,width,open,phase){
-    if(open<=0) return;
-    ctx.save(); ctx.translate(cx,cy); ctx.rotate(angle);
-    const L=len*open, w=width*open;
-    ctx.beginPath();
-    ctx.moveTo(0,0);
-    ctx.bezierCurveTo(-w*.25,-L*.28,-w*.78,-L*.72,0,-L);
-    ctx.bezierCurveTo(w*.78,-L*.72,w*.25,-L*.28,0,0);
-    const grad=ctx.createLinearGradient(0,0,0,-Math.max(1,L));
-    grad.addColorStop(0,'#183b86'); grad.addColorStop(.35,'#347be0');
-    grad.addColorStop(.72,'#83baff'); grad.addColorStop(1,'#d7eaff');
-    ctx.fillStyle=grad; ctx.shadowColor='#4c91ff'; ctx.shadowBlur=24;
-    ctx.globalAlpha=.92; ctx.fill();
-    ctx.lineWidth=1.3; ctx.strokeStyle='rgba(190,220,255,.82)'; ctx.stroke();
-    // glowing central vein
-    ctx.beginPath(); ctx.moveTo(0,-5); ctx.quadraticCurveTo(w*.06,-L*.48,0,-L*.94);
-    ctx.strokeStyle='rgba(225,240,255,.75)'; ctx.lineWidth=1.1; ctx.shadowBlur=10; ctx.stroke();
-    // delicate side veins
-    for(let k=1;k<=3;k++){
-      const y=-L*(.22+k*.16), f=Math.abs(y/L);
-      ctx.beginPath(); ctx.moveTo(0,y); ctx.quadraticCurveTo(w*.28*f,y-L*.035,w*.52*f,y-L*.10);
-      ctx.strokeStyle='rgba(190,220,255,.32)'; ctx.lineWidth=.65; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0,y); ctx.quadraticCurveTo(-w*.28*f,y-L*.035,-w*.52*f,y-L*.10);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-  function draw(now){
-    const t=(now-start)/1000;
-    ctx.clearRect(0,0,W,H);
-    const bg=ctx.createRadialGradient(W*.5,H*.48,5,W*.5,H*.48,Math.max(W,H)*.72);
-    bg.addColorStop(0,'#081329'); bg.addColorStop(.5,'#030813'); bg.addColorStop(1,'#010207');
-    ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+let W,H,D,start=performance.now();
 
-    // tiny distant stars
-    for(let i=0;i<55;i++){
-      const x=((i*137.5)%W), y=((i*83.7)%H);
-      const tw=.25+.35*(.5+.5*Math.sin(t*1.3+i));
-      ctx.fillStyle=`rgba(155,195,255,${tw*.35})`; ctx.fillRect(x,y,1,1);
-    }
+function resize(){
+D=Math.min(devicePixelRatio||1,2);
+W=innerWidth; H=innerHeight;
+canvas.width=W*D;
+canvas.height=H*D;
+ctx.setTransform(D,0,0,D,0,0);
+}
+addEventListener("resize",resize);
+resize();
 
-    const scale=Math.min(W/390,H/720,1.18);
-    const cx=W*.5, baseY=H*.88;
-    const stemH=Math.min(H*.48,360)*scale;
-    const stemP=ease((t-0.25)/2.1);
-    const topY=baseY-stemH;
-    const sway=Math.sin(t*.8)*2.5*scale;
+function ease(t){
+t=Math.max(0,Math.min(1,t));
+return t*t*(3-2*t);
+}
 
-    // main stem and two leaves grow upward
-    const stem=[[cx,baseY],[cx-4*scale,baseY-stemH*.28],[cx+2*scale+sway*.3,baseY-stemH*.58],[cx+sway,topY+8*scale]];
-    line(stem,stemP,'#318b72',4*scale,13);
-    line(stem,stemP,'#8ce7c1',1*scale,8);
+function petal(x,y,angle,L,B,progress){
+if(progress<=0)return;
 
-    const leafP=ease((t-1.0)/1.1);
-    function leaf(x,y,ang,len){
-      ctx.save(); ctx.translate(x,y); ctx.rotate(ang);
-      ctx.globalAlpha=leafP; ctx.beginPath(); ctx.moveTo(0,0);
-      ctx.quadraticCurveTo(len*.48,-len*.48,len,-len*.08);
-      ctx.quadraticCurveTo(len*.58,len*.25,0,0);
-      ctx.fillStyle='#0c594b'; ctx.shadowColor='#1ecb9b'; ctx.shadowBlur=15; ctx.fill();
-      ctx.strokeStyle='#64d7a8'; ctx.lineWidth=1; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0,0); ctx.quadraticCurveTo(len*.48,-len*.1,len,-len*.08);
-      ctx.strokeStyle='rgba(153,255,215,.6)'; ctx.stroke(); ctx.restore();
-    }
-    leaf(cx-1,baseY-stemH*.34,-.72,75*scale);
-    leaf(cx+1,baseY-stemH*.55,2.35,65*scale);
+ctx.save();
+ctx.translate(x,y);
+ctx.rotate(angle);
 
-    // lily head: six pointed, gently curved petals
-    const headY=topY+10*scale;
-    const bloom=ease((t-2.05)/2.2);
-    const pulse=1+.012*Math.sin(t*1.7);
-    const petals=[
-      [-1.02,112,39],[-.02,125,38],[1.00,112,39],
-      [2.12,105,37],[3.14,119,38],[4.18,105,37]
-    ];
-    petals.forEach((p,i)=>{
-      const delay=i*.12;
-      const o=ease((t-2.05-delay)/1.8)*pulse;
-      petal(cx,headY,p[0],p[1]*scale,p[2]*scale,o,t);
-    });
-    // throat glow and stamens appear after petals open
-    const coreP=ease((t-3.5)/1.0);
-    ctx.save(); ctx.globalAlpha=coreP;
-    const rg=ctx.createRadialGradient(cx,headY,1,cx,headY,25*scale);
-    rg.addColorStop(0,'#f3fbff'); rg.addColorStop(.22,'#a9d6ff'); rg.addColorStop(1,'rgba(50,120,255,0)');
-    ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(cx,headY,25*scale,0,Math.PI*2); ctx.fill();
-    for(let i=0;i<5;i++){
-      const a=-Math.PI/2+(i-2)*.32;
-      const ex=cx+Math.cos(a)*34*scale, ey=headY+Math.sin(a)*35*scale;
-      ctx.beginPath(); ctx.moveTo(cx,headY); ctx.quadraticCurveTo(cx+Math.cos(a)*18*scale,headY+Math.sin(a)*20*scale,ex,ey);
-      ctx.strokeStyle='#9ccaff'; ctx.lineWidth=1.5*scale; ctx.shadowColor='#7ab7ff'; ctx.shadowBlur=9; ctx.stroke();
-      ctx.beginPath(); ctx.arc(ex,ey,3*scale,0,Math.PI*2); ctx.fillStyle='#d9edff'; ctx.fill();
-    }
-    ctx.restore();
+let l=L*progress,b=B*progress;
 
-    // faint floating blue particles around the bloom
-    if(bloom>.2){
-      for(let i=0;i<22;i++){
-        const a=i*2.399+t*.16, r=(35+(i%6)*13)*scale;
-        const x=cx+Math.cos(a)*r, y=headY+Math.sin(a)*r*.65;
-        const alpha=.15+.35*(.5+.5*Math.sin(t*2+i));
-        ctx.fillStyle=`rgba(125,180,255,${alpha})`; ctx.shadowColor='#5c9dff'; ctx.shadowBlur=8;
-        ctx.beginPath(); ctx.arc(x,y,1.2*scale,0,Math.PI*2); ctx.fill();
-      }
-    }
-    if(t>5.5) caption.classList.add('show');
-    requestAnimationFrame(draw);
-  }
-  requestAnimationFrame(draw);
-})();
+ctx.beginPath();
+ctx.moveTo(0,0);
+ctx.bezierCurveTo(-b*.15,-l*.24,-b*.9,-l*.62,-b*.35,-l*.91);
+ctx.quadraticCurveTo(-b*.08,-l*1.09,0,-l);
+ctx.quadraticCurveTo(b*.08,-l*1.09,b*.35,-l*.91);
+ctx.bezierCurveTo(b*.9,-l*.62,b*.15,-l*.24,0,0);
+
+let gradient=ctx.createLinearGradient(0,0,0,-l);
+gradient.addColorStop(0,"#030510");
+gradient.addColorStop(.3,"#071638");
+gradient.addColorStop(.6,"#102d68");
+gradient.addColorStop(.85,"#285a9d");
+gradient.addColorStop(1,"#779bd0");
+
+ctx.fillStyle=gradient;
+ctx.shadowColor="#245bc0";
+ctx.shadowBlur=20;
+ctx.fill();
+
+ctx.strokeStyle="rgba(120,165,230,.8)";
+ctx.lineWidth=1.2;
+ctx.stroke();
+
+// رگه وسط گلبرگ
+ctx.beginPath();
+ctx.moveTo(0,-3);
+ctx.bezierCurveTo(-b*.05,-l*.34,b*.08,-l*.67,0,-l*.96);
+ctx.strokeStyle="rgba(180,210,255,.9)";
+ctx.lineWidth=1.3;
+ctx.shadowColor="#6ba5ff";
+ctx.shadowBlur=9;
+ctx.stroke();
+
+// رگه‌های ظریف کناری
+for(let k=1;k<=4;k++){
+let yy=-l*(.2+k*.145);
+for(let side of [-1,1]){
+ctx.beginPath();
+ctx.moveTo(0,yy);
+ctx.quadraticCurveTo(
+side*b*.3,yy-l*.045,
+side*b*.55,yy-l*.105
+);
+ctx.strokeStyle="rgba(115,165,240,.42)";
+ctx.lineWidth=.7;
+ctx.stroke();
+}
+}
+
+ctx.restore();
+}
+
+function bloom(x,y,s,p){
+if(p<=0)return;
+
+const petals=[
+[-2.48,1.02],[-1.63,1.12],[-.58,1.04],
+[.58,1.02],[1.63,1.12],[2.48,1.04]
+];
+
+petals.forEach(([angle,k],i)=>{
+petal(
+x,y,angle,
+82*s*k,30*s,
+ease((p-i*.045)/.92)
+);
+});
+
+// مرکز گل
+let q=ease((p-.58)/.35);
+ctx.save();
+ctx.globalAlpha=q;
+
+let glow=ctx.createRadialGradient(x,y,1,x,y,23*s);
+glow.addColorStop(0,"#c5e0ff");
+glow.addColorStop(.3,"#3976d5");
+glow.addColorStop(1,"rgba(20,60,140,0)");
+
+ctx.fillStyle=glow;
+ctx.beginPath();
+ctx.arc(x,y,23*s,0,Math.PI*2);
+ctx.fill();
+
+// پرچم‌های لیلیوم
+for(let i=0;i<6;i++){
+let a=-1.8+i*.42;
+let ex=x+Math.cos(a)*24*s;
+let ey=y+Math.sin(a)*25*s;
+
+ctx.beginPath();
+ctx.moveTo(x,y);
+ctx.quadraticCurveTo(
+x+Math.cos(a)*12*s,
+y+Math.sin(a)*13*s,
+ex,ey
+);
+ctx.strokeStyle="#759fe1";
+ctx.lineWidth=1.3*s;
+ctx.stroke();
+
+ctx.beginPath();
+ctx.arc(ex,ey,3*s,0,Math.PI*2);
+ctx.fillStyle="#d0e5ff";
+ctx.fill();
+}
+
+ctx.restore();
+}
+
+function bud(x,y,s,p,angle){
+if(p<=0)return;
+
+ctx.save();
+ctx.translate(x,y);
+ctx.rotate(angle);
+ctx.globalAlpha=p;
+
+ctx.beginPath();
+ctx.moveTo(0,0);
+ctx.bezierCurveTo(-16*s,-18*s,-10*s,-47*s,0,-55*s);
+ctx.bezierCurveTo(10*s,-47*s,16*s,-18*s,0,0);
+
+let gr=ctx.createLinearGradient(-12*s,-8*s,12*s,-52*s);
+gr.addColorStop(0,"#06102b");
+gr.addColorStop(.55,"#153a7a");
+gr.addColorStop(1,"#507dbb");
+
+ctx.fillStyle=gr;
+ctx.shadowColor="#285da8";
+ctx.shadowBlur=12;
+ctx.fill();
+ctx.strokeStyle="#638cc8";
+ctx.stroke();
+ctx.restore();
+}
+
+function draw(now){
+let t=(now-start)/1000;
+
+ctx.clearRect(0,0,W,H);
+
+let bg=ctx.createRadialGradient(
+W*.5,H*.53,0,W*.5,H*.53,Math.max(W,H)*.72
+);
+bg.addColorStop(0,"#080d20");
+bg.addColorStop(.48,"#030611");
+bg.addColorStop(1,"#010207");
+
+ctx.fillStyle=bg;
+ctx.fillRect(0,0,W,H);
+
+// ستاره‌های ریز
+for(let i=0;i<70;i++){
+let x=(i*139.7)%W;
+let y=(i*91.3)%H;
+ctx.fillStyle=`rgba(140,180,255,${.12+.18*(.5+.5*Math.sin(t+i))})`;
+ctx.fillRect(x,y,1,1);
+}
+
+const scale=Math.min(W/390,H/720,1.18);
+const base=H*.91;
+const center=W*.5;
+
+// پنج شاخه گل با ارتفاع متفاوت
+const flowers=[
+{x:-112,y:-300,s:.77,delay:1.25},
+{x:-54,y:-405,s:.91,delay:1.75},
+{x:18,y:-465,s:1.02,delay:2.1},
+{x:105,y:-365,s:.83,delay:1.55},
+{x:145,y:-250,s:.67,delay:1.05}
+];
+
+const stems=[
+[[0,0],[-7,-65],[-36,-145],[-112,-300]],
+[[0,0],[-8,-95],[-32,-230],[-54,-405]],
+[[0,0],[2,-130],[12,-300],[18,-465]],
+[[0,0],[12,-90],[66,-235],[105,-365]],
+[[0,0],[20,-65],[95,-155],[145,-250]]
+];
+
+// ساقه‌ها
+flowers.forEach((f,i)=>{
+let p=ease((t-f.delay*.32)/2.2);
+let points=stems[i].map(([x,y])=>[
+center+x*scale,base+y*scale
+]);
+
+function drawStem(color,width,blur){
+if(p<=0)return;
+ctx.save();
+ctx.beginPath();
+
+for(let j=0;j<=30;j++){
+let u=j/30*3;
+let k=Math.min(2,Math.floor(u));
+let a=u-k;
+let x=points[k][0]+(points[k+1][0]-points[k][0])*a;
+let y=points[k][1]+(points[k+1][1]-points[k][1])*a;
+if(j===0)ctx.moveTo(x,y);
+else ctx.lineTo(x,y);
+if(j/30>p*1.001)break;
+}
+ctx.strokeStyle=color;
+ctx.lineWidth=width;
+ctx.lineCap="round";
+ctx.shadowColor=color;
+ctx.shadowBlur=blur;
+ctx.stroke();
+ctx.restore();
+}
+
+drawStem("#174b3f",3.1*scale,10);
+drawStem("#4ca887",.8*scale,5);
+
+let fx=center+f.x*scale;
+let fy=base+f.y*scale;
+let bp=ease((t-f.delay)/1.6);
+
+if(i===0||i===3){
+bud(fx,fy+12*scale,scale,bp*.9,i===0?-.3:.3);
+}else{
+bloom(fx,fy,f.s*scale,bp);
+}
+});
+
+// برگ‌های دسته گل
+function leaf(x,y,angle,len,delay){
+let p=ease((t-delay)/1.1);
+if(!p)return;
+
+ctx.save();
+ctx.translate(x,y);
+ctx.rotate(angle);
+ctx.globalAlpha=p;
+
+ctx.beginPath();
+ctx.moveTo(0,0);
+ctx.bezierCurveTo(len*.28,-len*.35,len*.95,-len*.24,len,-len*.02);
+ctx.bezierCurveTo(len*.62,len*.2,len*.2,len*.12,0,0);
+
+ctx.fillStyle="#082c29";
+ctx.shadowColor="#168a75";
+ctx.shadowBlur=16;
+ctx.fill();
+ctx.strokeStyle="#398f78";
+ctx.stroke();
+
+ctx.restore();
+}
+
+leaf(center-8*scale,base-100*scale,-.6,95*scale,1.2);
+leaf(center+4*scale,base-155*scale,2.55,82*scale,1.5);
+
+// روبان ظریف دور دسته
+let tie=ease((t-1.8)/.7);
+ctx.globalAlpha=tie;
+ctx.strokeStyle="#315d91";
+ctx.lineWidth=2*scale;
+ctx.shadowColor="#3267b8";
+ctx.shadowBlur=8;
+ctx.beginPath();
+ctx.moveTo(center-13*scale,base-28*scale);
+ctx.quadraticCurveTo(center,base-18*scale,center+13*scale,base-28*scale);
+ctx.stroke();
+ctx.globalAlpha=1;
+
+if(t>5.5)note.classList.add("show");
+
+requestAnimationFrame(draw);
+}
+
+requestAnimationFrame(draw);
 </script>
 </body>
 </html>
+
